@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crear cuenta · Mi Calendario</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      form {
+        display: grid;
+        gap: 10px;
+        max-width: 340px;
+        margin: 40px auto;
+      }
+      .acepto {
+        font-size: 14px;
+      }
+      .banner-cookies {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 14px 20px;
+        background: #16202b;
+        color: #fff;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        z-index: 10;
+      }
+      .banner-cookies p {
+        flex: 1;
+        margin: 0;
+        min-width: 240px;
+      }
+      .banner-cookies a {
+        color: #7dd3fc;
+      }
+      .banner-cookies button {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid #fff;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Crear cuenta</h1>
+      <form id="registro">
+        <input id="email" type="email" placeholder="Email" required />
+        <input
+          id="clave"
+          type="password"
+          placeholder="Contraseña (mínimo 6 caracteres)"
+          minlength="6"
+          required
+        />
+
+        <label class="acepto">
+          <input type="checkbox" id="acepto" required />
+          Leí y acepto la
+          <a href="privacidad.html" target="_blank">política de privacidad</a> y
+          los
+          <a href="terminos.html" target="_blank">términos y condiciones</a>.
+        </label>
+
+        <button>Crear cuenta</button>
+        <p id="mensaje" role="alert"></p>
+      </form>
+
+      <button id="btn-mis-datos" type="button">Descargar mis datos</button>
+      <button id="btn-borrar-cuenta" type="button">Borrar mi cuenta</button>
+    </main>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/cookies.js"></script>
+    <script src="js/mis-datos.js"></script>
+    <script>
+      const VERSION_POLITICA = 1;
+
+      async function registrarConsentimiento() {
+        const { error } = await db.from("consentimientos").insert([
+          { documento: "privacidad", version: VERSION_POLITICA },
+          { documento: "terminos", version: VERSION_POLITICA },
+        ]);
+        if (error) console.error("No se guardó el consentimiento", error);
+      }
+
+      document
+        .getElementById("registro")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const mensaje = document.getElementById("mensaje");
+          const { data, error } = await db.auth.signUp({
+            email: document.getElementById("email").value,
+            password: document.getElementById("clave").value,
+          });
+          if (error) {
+            mensaje.textContent =
+              "No se pudo crear la cuenta: " + error.message;
+            return;
+          }
+          if (data.session) {
+            await registrarConsentimiento();
+            mensaje.textContent = "¡Cuenta creada!";
+          } else {
+            mensaje.textContent = "Revisá tu email para confirmar la cuenta.";
+          }
+        });
+    </script>
+  </body>
+</html>
